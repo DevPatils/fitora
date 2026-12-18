@@ -12,18 +12,35 @@ You are the primary autonomous engineering partner for Fitora. Treat this reposi
 ## Product truth
 Fitora is a smartphone-first intelligent running companion for everyday runners. It tracks runs and provides restrained, personalized voice coaching based on reliable activity signals and the runner's history. It is not a Strava clone, a generic fitness tracker, or a chatbot wrapped in a running UI.
 
-V1 is Android-first and phone-first. It must work without a smartwatch and should remain useful offline. GPS-derived pace patterns are not physiological measurements: never claim to detect heart-rate, hydration, oxygen, or actual physiological fatigue from GPS alone.
+V1 is Android-first and phone-first. It must work without a smartwatch and must remain fully useful offline. Cloud features (Supabase accounts, history sync) are optional layers on top of a local-first core. GPS-derived pace patterns are not physiological measurements: never claim to detect heart-rate, hydration, oxygen, or actual physiological fatigue from GPS alone.
+
+## Repository and stack (approved 2026-12-18)
+- Canonical repo location: `C:\dev\fitora` (moved out of OneDrive; the OneDrive copy is a stale backup).
+- Package manager: **npm** only. Expo SDK 58 (verified versions in `docs/DECISIONS.md` ADR-001), Expo Router, TypeScript strict, Zustand for app state.
+- Kotlin local Expo module `modules/fitora-tracking`: foreground location service, session state machine, local SQLite (Room 3 / SupportSQLite per ADR-004 spike), locked-screen voice and deterministic coaching.
+- Supabase (PostgreSQL + Auth + RLS) is the cloud backend (ADR-008). supabase-js runs in the JS layer only, never in the tracking loop.
+- Python only for future offline analytics/AI work, when justified.
 
 ## Engineering principles
 - Kotlin owns Android foreground location tracking, session lifecycle, recovery, and native capabilities that must survive React Native JS suspension/process lifecycle.
 - React Native + TypeScript owns presentation, navigation, user interaction, and app-level orchestration.
 - Use an Expo development build/prebuild workflow for custom native Kotlin code. Expo Go is not the target runtime.
-- Keep V1 offline-first. Do not introduce a backend, accounts, cloud sync, or LLM dependency until a roadmap task requires it.
+- Keep V1 offline-first. Tracking, recovery, coaching, history and summaries must work with no network and no account.
+- Supabase is the only approved backend. Never call Supabase from the tracking loop or from Kotlin; JS syncs completed data from the local outbox (ADR-010) with idempotent writes, exponential backoff, and explicit conflict rules.
+- Every Supabase table in an exposed schema has RLS enabled with `to authenticated` policies using `(select auth.uid())`. Only the publishable key may ship in the app; the secret/service-role key never appears in mobile code, logs, or the repo.
+- Do not create Supabase projects, credentials, or deploy migrations without explicit owner approval. Use `.env.example` placeholders (`EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`).
+- No LLM dependency until a roadmap task requires it.
 - Keep safety-critical, time-sensitive coaching deterministic and local. Generative AI may explain completed runs using structured, validated data; it must not invent measurements.
 - Store source-of-truth run data locally. Design migrations, recovery, and deletion deliberately.
 - Use typed boundaries, explicit state machines, small modules, and documented contracts.
 - Prefer the simplest design that meets the current requirements. Do not add speculative abstractions or dependencies.
 - Do not claim tests, builds, device checks, or features passed unless you ran them and can report the evidence.
+
+## Commands (run from repo root)
+- `npm run typecheck` · `npm run lint` · `npm test` — JS/TS checks.
+- `npm run android:test` — Kotlin JVM unit tests for the tracking module (requires prebuild; see `docs/TESTING_STRATEGY.md`).
+- `npx expo run:android --device` — dev build on the Galaxy A27 (physical validation device).
+- Environment: `JAVA_HOME` = JDK 17, `ANDROID_HOME` = `%LOCALAPPDATA%\Android\Sdk` (user-level vars set 2026-12-18).
 
 ## Design quality bar
 Follow `docs/DESIGN_SYSTEM.md` and `.claude/rules/design-system.md`. Avoid generic AI-dashboard styling: no gratuitous gradients, glassmorphism, excessive cards, random iconography, decorative charts, or identical rounded tiles. Build a distinctive editorial athletic interface with strong hierarchy, deliberate typography, meaningful data visualization, and accessible contrast. Reference apps are inspiration, never templates to copy.
@@ -47,7 +64,8 @@ Use subagents only when workstreams are genuinely separable or require specializ
 - Do not run destructive commands (`rm -rf`, reset/clean, database drops), force-push, publish, deploy, spend money, or alter shared infrastructure without explicit user approval.
 - Never expose secrets. Use `.env.example` with placeholders; ensure `.env` and credentials are ignored.
 - Do not silently change package managers, frameworks, database choices, or architecture.
-- Do not install dependencies until the need and compatibility are established.
+- Do not install dependencies until the need and compatibility are established. Use `npx expo install` for Expo-managed packages so versions match the SDK.
+- Generated native folders (`/android`, `/ios`) are git-ignored (CNG). Native code lives in `modules/` and config plugins.
 
 ## Definition of done
 A task is done only when its acceptance criteria are met, relevant tests/checks have run, failures and untested areas are reported honestly, docs/status are updated, and the working tree is left in a clear state. Do not mark a roadmap item complete based only on generated code or a successful TypeScript check.

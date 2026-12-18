@@ -14,6 +14,31 @@ Editorial athletic utility: premium, grounded, energetic, and functional. Think 
 
 Dark and light surfaces can coexist in a considered system. Do not use every color in every screen. Citron is a recognizable accent, not a background for every card. Coral is reserved for meaningful alerts, not decoration.
 
+## Implemented tokens (2026-12-18, `src/design/tokens.ts`)
+Contrast computed with the WCAG 2.x formula and asserted by `src/design/__tests__/contrast.test.ts` (every text pair ≥ 4.5:1).
+
+| Pair (text on background) | Ratio | Use |
+|---|---|---|
+| ink `#18211C` on chalk `#F3F0E7` | 14.48 | light text |
+| sageDeep `#56625A` on chalk | 5.60 | light muted text (replaces proposed `#657168`, which measures **4.48** — fails AA) |
+| citronDeep `#4C5A0C` on chalk | 6.64 | light accent text |
+| coralDeep `#A8402A` on chalk | 5.37 | light alert text |
+| forest `#111C18` on citron `#D7F36B` | 14.07 | label on accent fill (primary button) |
+| chalk on forest | 15.32 | dark text (Active Run) |
+| sage `#87958A` on forest | 5.57 | dark muted text |
+| sage on forestRaised `#1B2A24` | 4.77 | dark muted on raised surface |
+| citron on forest | 14.07 | dark accent text |
+| coral `#E56B4A` on forest | 5.43 | dark alert text |
+
+Forbidden as text (asserted in tests): citron on chalk (1.09), sage on chalk (2.75), coral on chalk (2.82). The bright accents are for dark surfaces or fills only.
+
+- Active Run is always dark (forest) regardless of system theme: highest outdoor contrast for the hero metric and no flash when the screen wakes.
+- Type: Barlow Condensed 600/700 for metrics and headlines, Barlow 400/500/600 for body (SIL OFL via `@expo-google-fonts`). Tabular numerals on all metrics. Hero metric 96–128 pt with `maxFontSizeMultiplier` 1.3 so large text does not break the layout; body text scales freely.
+- Touch: minimum 48 dp; Active Run controls 72 dp. Finish is hold-to-confirm (1.2 s) with a double-tap alternative for screen readers.
+- Navigation: typographic tab bar (no icon set); a top rule marks the active tab.
+- Route preview: SVG trace with start dot and finish square, no basemap (ADR-005).
+- Brand assets: `assets/images/*` are still the Expo template placeholders — replace before any external build.
+
 ## Typography
 - Use a distinctive, highly legible sans-serif family available under an appropriate license.
 - Pair expressive display weights with restrained body typography.

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="fitora_channel_tracking">Run recording</string>
+  <string name="fitora_channel_tracking_description">Shown while Fitora records your location during a run.</string>
+  <string name="fitora_channel_alerts">Run alerts</string>
+  <string name="fitora_channel_alerts_description">Tells you if a run stopped recording unexpectedly.</string>
+  <string name="fitora_notification_starting">Fitora is starting your run</string>
+  <string name="fitora_notification_recording">Recording your run with location</string>
+  <string name="fitora_notification_weak_gps">Recording · GPS signal is weak</string>
+  <string name="fitora_notification_paused">Run paused · location still on</string>
+  <string name="fitora_notification_interrupted_title">Your run is paused</string>
+  <string name="fitora_notification_interrupted_body">Android stopped recording. Open Fitora to resume or finish.</string>
+  <string name="fitora_action_pause">Pause</string>
+  <string name="fitora_action_resume">Resume</string>
+</resources>

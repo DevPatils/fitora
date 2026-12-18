@@ -1,13 +1,14 @@
 # Fitora — System Architecture
 
 ## Architecture status
-This is the proposed target architecture. Validate current package versions, Expo SDK compatibility, Android API/target requirements, and library maintenance before implementation. Record changes in an Architecture Decision Record (ADR).
+Approved direction as of 2026-12-18 (see DECISIONS.md for per-ADR status). Validate current package versions, Expo SDK compatibility, Android API/target requirements, and library maintenance before implementation. Record changes in an Architecture Decision Record (ADR).
 
 ## V1 high-level components
 1. React Native + TypeScript app: screens, navigation, settings, presentation, app orchestration.
 2. Kotlin Android tracking module: foreground service, fused location integration, session state machine, native persistence boundary, audio integration where needed.
-3. Local database: SQLite-backed run/session data. Decide whether persistence is owned by native Kotlin or shared through a supported SQLite library; do not create two competing sources of truth.
-4. Coaching engine: deterministic local policy consuming validated, timestamped signals.
+3. Local database: Kotlin-owned SQLite (ADR-004) — runs, samples, splits, coaching events, active-session recovery row, sync outbox. JS reads via the native module; it never writes run data.
+4. Coaching engine and voice: deterministic Kotlin policy inside the service, speaking through Android TextToSpeech with audio focus (ADR-007), so it works with the screen locked and JS suspended.
+6. Cloud: Supabase Auth + Postgres with RLS, reached only from the JS layer via the outbox sync worker (ADR-008/010).
 5. Optional map renderer: selected after checking licensing, offline behavior, cost, and Expo/native compatibility.
 
 ## Native ownership
@@ -47,9 +48,17 @@ Output: structured coaching event with reason, confidence, priority, expiry, and
 Suppress when GPS is poor/stale, samples are insufficient, runner is paused, cooldown active, or the event is low confidence.
 Do not infer physiological fatigue from GPS pace alone.
 
-## Backend (later phase)
-Only add when accounts/cloud sync or server-side reporting is scheduled.
-Recommended candidate: FastAPI + PostgreSQL. Define API contracts, auth, data ownership, migrations, deletion, rate limits, and privacy before implementation. Backend is not required for offline V1.
+## Cloud backend — Supabase (ADR-008, ADR-010)
+```
+ Kotlin service ──(same txn)──> local SQLite: runs/samples/splits/events + sync_outbox
+                                         │  (native module queries, JS foreground only)
+ RN app: SyncWorker (online + signed in) ┴──> supabase-js ──HTTPS──> Supabase Postgres (RLS) / Auth
+```
+- Supabase provides Auth, profiles, preferences, and a replica of completed activities (summary, splits, optional route).
+- The tracking path (location callback → filter → state machine → persistence → coaching/voice) never performs network I/O and never waits for auth.
+- The JS `SyncWorker` runs when the app is foregrounded, online, and signed in; it drains `sync_outbox` in order, uses idempotent upserts keyed by the device-generated run UUID, retries with exponential backoff, and parks permanent failures for the user to see.
+- Conflict rules: completed activities are insert-once/immutable; delete tombstones win; preferences are last-writer-wins by `updated_at`.
+- Schema lives in `supabase/migrations`; RLS is tested with pgTAP in `supabase/tests`.
 Never send precise route history to an LLM unless a future feature has an explicit user benefit, consent, and minimization strategy.
 
 ## AI/ML (later phase)
@@ -64,3 +73,15 @@ Track technical events such as session start/stop, location quality transitions,
 
 ## Security and privacy
 See `SECURITY_AND_PRIVACY.md`. Secrets stay out of source control. Minimize permissions and collected data.
+
+## Code layout
+```
+src/app/                 Expo Router routes (thin: compose features)
+src/features/<feature>/  screens' building blocks, hooks, feature state
+src/design/              tokens, typography, primitives
+src/services/tracking/   typed facade over the native module (+ dev fixture adapter)
+src/services/cloud/      Supabase client, auth, sync worker (no tracking-path imports)
+src/lib/                 pure helpers (formatting, logging, errors)
+modules/fitora-tracking/ Kotlin module: service, state machine, location math, db, coaching, voice
+supabase/                migrations, pgTAP tests, config
+```

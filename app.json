@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "Fitora",
+    "slug": "fitora",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "fitora",
+    "userInterfaceStyle": "automatic",
+    "icon": "./assets/images/icon.png",
+    "android": {
+      "package": "com.fitora.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#111C18",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-router",
+      ["expo-splash-screen", { "backgroundColor": "#111C18", "image": "./assets/images/splash-icon.png", "imageWidth": 76 }],
+      "expo-font"
+    ],
+    "experiments": { "typedRoutes": true }
+  }
+}

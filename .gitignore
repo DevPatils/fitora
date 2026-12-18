@@ -1,12 +1,44 @@
+# dependencies
 node_modules/
+
+# Expo
 .expo/
 dist/
+web-build/
+expo-env.d.ts
+
+# generated native folders (Continuous Native Generation, ADR-001)
+/android
+/ios
+
+# Native / Kotlin
+.kotlin/
+.gradle/
 build/
+local.properties
+*.orig.*
+
+# signing & secrets
+*.jks
+*.keystore
+*.p8
+*.p12
+*.key
+*.pem
+*.mobileprovision
 .env
 .env.*
 !.env.example
-*.keystore
-*.jks
-android/.gradle/
-android/local.properties
+
+# Supabase local
+supabase/.branches
+supabase/.temp
+
+# Metro / tooling
+.metro-health-check*
+*.tsbuildinfo
+coverage/
+npm-debug.*
+
+# OS
 .DS_Store

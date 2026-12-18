@@ -1,7 +1,7 @@
 # Fitora — Product Requirements Document
 
 ## Scope
-Android-first, phone-first running tracker and intelligent running companion. V1 is local-first and offline-capable.
+Android-first, phone-first running tracker and intelligent running companion. V1 is local-first and offline-capable; an optional Supabase account adds cloud backup of completed runs and preferences (ADR-008).
 
 ## Primary user journey
 Home → Start run → Active run → Pause/resume → Finish → Run summary → History.
@@ -55,18 +55,37 @@ Home → Start run → Active run → Pause/resume → Finish → Run summary �
 - Open a run detail screen.
 - Support empty, loading, and error states even if data is local.
 
+### Accounts and cloud sync (optional)
+- The app is fully usable without an account. Sign-in is offered from Settings, never before the first run.
+- Signed-in runners can enable "Back up runs" (summaries + splits) and, separately, "Include routes" (default off).
+- Completed runs queue locally and upload when online; the UI shows per-run sync state (local only / queued / backed up / needs attention) without implying local data is at risk.
+- Sign-out keeps local runs; pending uploads pause until the same user signs in again.
+- Deleting a run locally deletes it from the cloud; a deleted run never reappears from sync.
+
 ### Settings
 - Units (metric/imperial).
+- Account, backup and route-upload toggles, sync status and retry.
 - Voice announcements and coaching toggles.
 - Milestone preferences.
 - Permissions and privacy explanations.
 - Delete individual activity and all local activity data.
 - App version and diagnostics information.
 
+## Initial algorithm parameters (to be calibrated in field tests; versioned via `algorithm_version`)
+- Reject samples with horizontal accuracy > 30 m, age > 10 s, or implied speed > 12 m/s; ignore movement below max(3 m, 0.5 × accuracy) from the last anchor (jitter).
+- If 5 consecutive fixes are implausible from the anchor but plausible from each other, the anchor was the outlier: re-anchor on the latest fix without crediting the jump (algorithm v2, 2026-12-18).
+- GPS quality: good ≤ 10 m, fair ≤ 20 m, poor ≤ 30 m or no accepted fix for 10 s; unavailable after 30 s without fixes. `tracking_degraded` after 15 s of poor/unavailable, back to running after 10 s of fair/good.
+- Current pace: rolling 30 s window; unavailable if the window holds < 4 accepted samples or < 25 m, or if no distance-adding fix arrived for 8 s (runner stopped without pausing; algorithm v2).
+- Splits per 1 km (metric) or 1 mile (imperial); crossing time interpolated; each split index persisted exactly once.
+- Adaptive pace-drift intervention: earliest after 8 min of running; compare last 60 s vs previous 4 min baseline; ≥ 10 % slower or faster, sustained for 60 s, all samples fair/good; cooldown 6 min; max 4 per run; never within 30 s of a milestone.
+- Recovery: an active session is resumable if the process restarts in the same boot; after a reboot the gap is treated as paused and the runner is told.
+- Moving time excludes paused time only (no auto-pause in V1; auto-pause is a later requirement).
+
 ## Later requirements (not V1 blockers)
 - Optional BLE heart-rate sensor support.
 - Runner profile and training goals.
-- Backend authentication and cloud sync.
+- Auto-pause.
+- Map basemap for route (ADR-005).
 - Strava import/export or activity sync, subject to current API capability and policy.
 - Personalized post-run LLM explanation grounded in structured metrics.
 - Android floating companion, only if user research proves value and platform policies permit it.
@@ -76,6 +95,8 @@ Home → Start run → Active run → Pause/resume → Finish → Run summary �
 - Run data survives app process recreation and device interruptions as far as Android lifecycle permits.
 - Core tracking works offline.
 - No live GPS route is sent to an LLM.
+- No network request is made by the tracking path; sync never delays tracking or voice.
+- Minimum Android version: API 24 (Expo SDK 58 floor); primary validation device Samsung Galaxy A27 on Android 16.
 - Permission requests are contextual and minimal.
 - Battery use is measured on physical devices.
 - UI supports large font settings and accessible touch targets.
@@ -90,3 +111,5 @@ Home → Start run → Active run → Pause/resume → Finish → Run summary �
 - Duplicate milestone announcements do not occur after pause/resume or recovery.
 - Run data is persisted and appears in history after app restart.
 - Offline run can be completed and reviewed.
+- A run completed offline uploads exactly once after connectivity returns (signed in, backup on); a forced duplicate upload is a no-op.
+- RLS: user A can never read or write user B's activities (pgTAP).

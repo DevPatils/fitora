@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Monochrome status-bar glyph: a route line with start dot and finish bar. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="24dp"
+  android:height="24dp"
+  android:viewportWidth="24"
+  android:viewportHeight="24">
+  <path
+    android:fillColor="#00000000"
+    android:strokeColor="#FFFFFFFF"
+    android:strokeWidth="2.2"
+    android:strokeLineCap="round"
+    android:strokeLineJoin="round"
+    android:pathData="M5,18 C8,18 8,12 12,12 C16,12 16,6 19,6" />
+  <path android:fillColor="#FFFFFFFF" android:pathData="M5,18m-2.5,0a2.5,2.5 0,1 1,5 0a2.5,2.5 0,1 1,-5 0" />
+  <path android:fillColor="#FFFFFFFF" android:pathData="M17.5,3h3v6h-3z" />
+</vector>
