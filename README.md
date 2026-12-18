@@ -1,4 +1,4 @@
-# Fitora — Product & Claude Code Workflow
+# Fitora — Product 
 
 This package is the operating system for building Fitora with Claude Code. It contains the product definition, design direction, architecture, phased roadmap, project rules, reusable skills, and specialist subagent definitions.
 
